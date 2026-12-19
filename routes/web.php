@@ -3,6 +3,7 @@
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\ContactAdminController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\PortfolioController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ProjectController;
@@ -61,6 +62,11 @@ Route::prefix('post')->middleware('auth')->group(function () {
 
     // Route projects dilindungi auth dan middleware admin (Latihan Modul Pertemuan 9 & 10)
     Route::middleware('admin')->group(function () {
+        Route::get('/items', fn () => redirect()->route('projects.index'))->name('items.index');
+        Route::get('/categories', [CategoryController::class, 'index'])->name('post.categories.index');
+        Route::post('/categories', [CategoryController::class, 'store'])->name('post.categories.store');
+        Route::put('/categories/{category}', [CategoryController::class, 'update'])->name('post.categories.update');
+        Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('post.categories.destroy');
         Route::resource('projects', ProjectController::class);
 
         // Gallery routes (Slide 20, 21 & 27)

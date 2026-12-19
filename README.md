@@ -54,11 +54,14 @@ Semua endpoint katalog publik memakai rate limit `portfolio-api`.
 | --- | --- | --- |
 | `GET` | `/api/projects` | Daftar project yang dipublikasikan dalam format resource JSON |
 | `GET` | `/api/projects/{slug}` | Detail project berdasarkan slug |
+| `GET` | `/api/items` | Alias daftar project |
+| `GET` | `/api/items/{slug}` | Alias detail project |
 | `GET` | `/api/categories` | Daftar kategori beserta jumlah project |
 | `GET` | `/api/technologies` | Daftar teknologi beserta jumlah project |
+| `GET` | `/api/tags` | Alias teknologi sebagai tag project |
 | `GET` | `/api/user` | Data user terautentikasi; membutuhkan token Sanctum |
 
-Di project ini, teknologi berperan sebagai label/tag project. Endpoint disesuaikan dengan domain portofolio, sehingga memakai `/api/projects` dan `/api/technologies` alih-alih nama generik `/api/items` dan `/api/tags`.
+Di project ini, project berperan sebagai item katalog portofolio dan teknologi sebagai tag. Endpoint domain-spesifik dan alias generik sama-sama tersedia.
 
 ## ERD
 

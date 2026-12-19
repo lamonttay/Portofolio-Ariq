@@ -12,6 +12,7 @@
     </div>
     <div style="display: flex; gap: 8px;">
         <a href="{{ route('post.contacts.index') }}" class="btn btn-secondary">Lihat Pesan ({{ $unreadMessages }} baru)</a>
+        <a href="{{ route('post.categories.index') }}" class="btn btn-secondary">Kelola Kategori</a>
         <a href="{{ route('projects.create') }}" class="btn btn-primary">+ Add Project</a>
     </div>
 </div>

@@ -11,6 +11,10 @@ Route::get('/user', function (Request $request) {
 })->middleware('auth:sanctum');
 
 Route::middleware('throttle:portfolio-api')->group(function () {
+    Route::get('/items', [ProjectController::class, 'index']);
+    Route::get('/items/{project:slug}', [ProjectController::class, 'show']);
+    Route::get('/tags', [TechnologyController::class, 'index']);
+
     Route::get('/projects', [ProjectController::class, 'index']);
     Route::get('/projects/{project:slug}', [ProjectController::class, 'show']);
     Route::get('/categories', [CategoryController::class, 'index']);
