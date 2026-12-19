@@ -135,13 +135,13 @@ Upload disimpan pada `storage/app/public`; `php artisan storage:link` membuat fi
 
 ## Deployment dengan Docker Compose
 
-1. Salin `.env.example` menjadi `.env`, atur `APP_KEY`, `APP_URL`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `DB_ROOT_PASSWORD`.
-2. Untuk Compose, gunakan koneksi database `mysql` dengan `DB_HOST=db`, `DB_PORT=3306`, dan nama database/user/password yang sama dengan variabel Compose.
-3. Jalankan `docker compose up -d --build`.
-4. Jalankan migrasi pada container aplikasi: `docker compose exec app php artisan migrate --force`.
-5. Seed hanya data demo bila memang dibutuhkan: `docker compose exec app php artisan db:seed --force`.
+1. Salin `.env.docker.example` menjadi `.env.docker`, lalu isi `APP_KEY` dan ganti password database bawaan.
+2. Bangun dan jalankan layanan: `docker compose --env-file .env.docker up -d --build`.
+3. Jalankan migrasi pada container aplikasi: `docker compose --env-file .env.docker exec app php artisan migrate --force`.
+4. Seed hanya data demo bila memang dibutuhkan: `docker compose --env-file .env.docker exec app php artisan db:seed --force`.
+5. Buka `http://localhost:8012`.
 
-Compose menjalankan worker queue terpisah dan mempertahankan database serta storage dalam named volumes. Perintah migrasi dan seeder tidak dijalankan otomatis saat container mulai, agar deployment tidak mengubah database tanpa tindakan operator.
+Compose memakai `.env.docker` tersendiri agar konfigurasi SQLite untuk pengembangan lokal tidak tertimpa. File tersebut tidak masuk Git. Layanan menjalankan worker queue terpisah dan mempertahankan database serta storage dalam named volumes. Perintah migrasi dan seeder tidak dijalankan otomatis saat container mulai, agar deployment tidak mengubah database tanpa tindakan operator.
 
 ## Test
 

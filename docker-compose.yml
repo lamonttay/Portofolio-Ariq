@@ -6,8 +6,9 @@ services:
     ports:
       - "8012:80" # Ganti 8012 dengan port jatah dari dosen
     volumes:
-      - ./.env:/var/www/html/.env
       - storage-data:/var/www/html/storage
+    env_file:
+      - .env.docker
     depends_on:
       db:
         condition: service_healthy
@@ -18,8 +19,9 @@ services:
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
     user: www-data
     volumes:
-      - ./.env:/var/www/html/.env
       - storage-data:/var/www/html/storage
+    env_file:
+      - .env.docker
     depends_on:
       app:
         condition: service_started
