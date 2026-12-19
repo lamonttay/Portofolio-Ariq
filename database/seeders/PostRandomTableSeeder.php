@@ -13,11 +13,13 @@ class PostRandomTableSeeder extends Seeder
     public function run(): void
     {
         for ($i = 1; $i <= 25; $i++) {
-            Post::create([
-                'title'       => fake()->sentence(4),
-                'description' => fake()->paragraph(),
-                'status'      => 'published',
-            ]);
+            Post::updateOrCreate(
+                ['title' => "Post Acak Contoh {$i}"],
+                [
+                    'description' => fake()->paragraph(),
+                    'status' => 'published',
+                ]
+            );
         }
     }
 }

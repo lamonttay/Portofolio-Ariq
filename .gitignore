@@ -22,3 +22,11 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+laporan_pertemuan*.tex
+lambang ugm.png
+ss-*.png
+.agents/
+skills-lock.json
+.postman/
+postman/globals/workspace.globals.yaml
+storage/debugbar/

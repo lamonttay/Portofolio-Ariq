@@ -1,0 +1,10 @@
+.git
+.env
+node_modules
+vendor
+public/build
+public/storage
+storage/logs/*.log
+laporan_pertemuan*.tex
+lambang ugm.png
+ss-*.png

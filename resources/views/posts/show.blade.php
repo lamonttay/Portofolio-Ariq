@@ -11,14 +11,18 @@
     </div>
 
     <div style="display: flex; gap: 8px; align-items: center;">
-        <a href="{{ route('posts.edit', $post->id) }}" class="btn btn-warning">Edit</a>
+        @auth
+            @if(auth()->user()->role === 'admin')
+                <a href="{{ route('posts.edit', $post->id) }}" class="btn btn-warning">Edit</a>
 
-        <form action="{{ route('posts.destroy', $post->id) }}" method="POST"
-            onsubmit="return confirmDelete()" style="margin: 0;">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-danger">Delete</button>
-        </form>
+                <form action="{{ route('posts.destroy', $post->id) }}" method="POST"
+                    onsubmit="return confirmDelete()" style="margin: 0;">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-danger">Delete</button>
+                </form>
+            @endif
+        @endauth
 
         <a href="{{ route('posts.index') }}" class="btn btn-secondary" style="margin-left: auto;">&larr; Back to Posts</a>
     </div>

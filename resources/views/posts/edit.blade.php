@@ -38,8 +38,8 @@
         <div class="form-group">
             <label for="status">Status:</label>
             <select id="status" name="status" class="form-control">
-                <option value="draft" {{ old('status', 'draft') == 'draft' ? 'selected' : '' }}>Draft</option>
-                <option value="published" {{ old('status', 'draft') == 'published' ? 'selected' : '' }}>Published</option>
+                <option value="draft" {{ old('status', $post->status) == 'draft' ? 'selected' : '' }}>Draft</option>
+                <option value="published" {{ old('status', $post->status) == 'published' ? 'selected' : '' }}>Published</option>
             </select>
             @error('status')
                 <small style="color: #ef4444;">{{ $message }}</small>

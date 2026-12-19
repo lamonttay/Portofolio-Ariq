@@ -2,67 +2,155 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-
+use App\Models\Category;
 use App\Models\Project;
+use App\Models\Technology;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProjectController extends Controller
 {
-    // Ambil semua data project dari database buat ditampilin di halaman tabel
-    public function index()
+    public function index(Request $request)
     {
-        $projects = Project::all();
+        $projects = Project::with(['category', 'technologies'])
+            ->when($request->search, fn ($q, $s) =>
+                $q->where(fn ($w) => $w->where('name', 'like', "%{$s}%")
+                    ->orWhere('title', 'like', "%{$s}%")
+                    ->orWhere('short_description', 'like', "%{$s}%")
+                    ->orWhere('description', 'like', "%{$s}%")))
+            ->when($request->status, fn ($q, $status) =>
+                $q->where('status', $status))
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
         return view('projects.index', compact('projects'));
     }
 
-    // Tampilkan halaman form buat nambah project baru
     public function create()
     {
-        return view('projects.create');
+        $categories = Category::all();
+        $technologies = Technology::all();
+        return view('projects.create', compact('categories', 'technologies'));
     }
 
-    // Proses simpan data project baru ke database
     public function store(Request $request)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'required|string',
+        // Mendukung input 'name' maupun 'title'
+        if (!$request->has('name') && $request->has('title')) {
+            $request->merge(['name' => $request->input('title')]);
+        }
+
+        $validated = $request->validate([
+            'name'              => 'required|max:255|unique:projects,name',
+            'category_id'       => 'required|exists:categories,id',
+            'short_description' => 'nullable|max:255',
+            'description'       => 'nullable',
+            'status'            => 'required|in:draft,published',
+            'project_date'      => 'nullable|date',
+            'is_featured'       => 'nullable|boolean',
+            'project_url'       => 'nullable|url|max:255',
+            'repository_url'    => 'nullable|url|max:255',
+            'technologies'      => 'nullable|array',
+            'technologies.*'    => 'exists:technologies,id',
+            'thumbnail'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=400,min_height=300',
         ]);
 
-        Project::create($request->all());
+        $validated['title'] = $validated['name'];
+        $validated['slug'] = Str::slug($validated['name']);
+        $validated['is_featured'] = $request->boolean('is_featured');
+
+        if ($request->hasFile('thumbnail')) {
+            $validated['thumbnail'] = $request->file('thumbnail')->store('projects/thumbnails', 'public');
+        }
+
+        $technologyIds = $validated['technologies'] ?? [];
+        unset($validated['technologies']);
+
+        $project = Project::create($validated);
+        $project->technologies()->attach($technologyIds);
+
+        Cache::forget('portfolio.featured');
 
         return redirect()->route('projects.index')->with('success', 'Project created successfully.');
     }
 
-    // Tampilkan detail spesifik dari satu project
     public function show(Project $project)
     {
+        $project->load(['category', 'technologies', 'images']);
         return view('projects.show', compact('project'));
     }
 
-    // Tampilkan halaman form buat ngedit project yang udah ada
     public function edit(Project $project)
     {
-        return view('projects.edit', compact('project'));
+        $categories = Category::all();
+        $technologies = Technology::all();
+        $project->load('technologies');
+        return view('projects.edit', compact('project', 'categories', 'technologies'));
     }
 
-    // Proses update data project yang diedit ke database
     public function update(Request $request, Project $project)
     {
-        $request->validate([
-            'title' => 'required|string|max:255',
-            'description' => 'required|string',
+        if (!$request->has('name') && $request->has('title')) {
+            $request->merge(['name' => $request->input('title')]);
+        }
+
+        $validated = $request->validate([
+            'name'              => 'required|max:255|unique:projects,name,' . $project->id,
+            'category_id'       => 'required|exists:categories,id',
+            'short_description' => 'nullable|max:255',
+            'description'       => 'nullable',
+            'status'            => 'required|in:draft,published',
+            'project_date'      => 'nullable|date',
+            'is_featured'       => 'nullable|boolean',
+            'project_url'       => 'nullable|url|max:255',
+            'repository_url'    => 'nullable|url|max:255',
+            'technologies'      => 'nullable|array',
+            'technologies.*'    => 'exists:technologies,id',
+            'thumbnail'         => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048|dimensions:min_width=400,min_height=300',
         ]);
 
-        $project->update($request->all());
+        $validated['title'] = $validated['name'];
+        $validated['slug'] = Str::slug($validated['name']);
+        $validated['is_featured'] = $request->boolean('is_featured');
+
+        if ($request->hasFile('thumbnail')) {
+            $oldThumbnail = $project->thumbnail;
+            $validated['thumbnail'] = $request->file('thumbnail')->store('projects/thumbnails', 'public');
+        } else {
+            $oldThumbnail = null;
+        }
+
+        $technologyIds = $validated['technologies'] ?? [];
+        unset($validated['technologies']);
+
+        $project->update($validated);
+        $project->technologies()->sync($technologyIds);
+
+        if ($oldThumbnail) {
+            Storage::disk('public')->delete($oldThumbnail);
+        }
+
+        Cache::forget('portfolio.featured');
 
         return redirect()->route('projects.index')->with('success', 'Project updated successfully.');
     }
 
-    // Hapus data project dari database
     public function destroy(Project $project)
     {
+        $files = collect([$project->thumbnail])
+            ->merge($project->images->pluck('image'))
+            ->filter()
+            ->all();
+
         $project->delete();
-        return redirect()->route('projects.index')->with('success', 'Project deleted successfully.');
+
+        Storage::disk('public')->delete($files);
+
+        Cache::forget('portfolio.featured');
+
+        return redirect()->route('projects.index')->with('success', 'Project and all associated images deleted successfully.');
     }
 }

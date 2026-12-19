@@ -14,11 +14,13 @@ class PostTableSeeder extends Seeder
     public function run(): void
     {
         for ($i = 1; $i <= 10; $i++) {
-            Post::create([
-                'title'       => fake()->sentence(4),
-                'description' => fake()->paragraph(),
-                'status'      => 'published',
-            ]);
+            Post::updateOrCreate(
+                ['title' => "Post Contoh {$i}"],
+                [
+                    'description' => "Deskripsi untuk post contoh nomor {$i}.",
+                    'status' => 'published',
+                ]
+            );
         }
     }
 }

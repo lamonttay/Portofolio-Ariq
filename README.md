@@ -1,59 +1,153 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Portfolio Ariq
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Aplikasi portofolio berbasis Laravel 12 dengan halaman publik, dashboard admin, pengelolaan project dan gallery, autentikasi, REST API, cache, dan antrean notifikasi kontak.
 
-## About Laravel
+## Kebutuhan
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+- PHP 8.2 atau lebih baru dengan ekstensi PDO yang sesuai database
+- Composer
+- Node.js dan npm
+- SQLite untuk pengembangan lokal (default), atau MariaDB/MySQL untuk deployment
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Setup lokal
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+npm install
+php artisan migrate --seed
+php artisan storage:link
+npm run build
+```
 
-## Learning Laravel
+Di Windows PowerShell, ganti `cp .env.example .env` dengan `Copy-Item .env.example .env`. File `database/database.sqlite` sudah disediakan; jika belum ada, buat file tersebut dan pastikan `DB_CONNECTION=sqlite` di `.env`.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Untuk menjalankan aplikasi dan worker queue selama pengembangan:
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```bash
+composer run dev
+```
 
-## Laravel Sponsors
+Atau jalankan proses terpisah dengan `php artisan serve`, `php artisan queue:work`, dan `npm run dev`.
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+Seeder membuat akun demo:
 
-### Premium Partners
+- Admin: `admin@example.com` / `password123`
+- User: `user@example.com` / `password123`
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Ganti kredensial demo sebelum aplikasi dipakai di server yang dapat diakses publik. Jangan commit `.env` atau rahasia deployment.
 
-## Contributing
+## Fitur utama
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- Halaman project publik dengan pencarian, kategori, teknologi, sorting, dan pagination.
+- Dashboard dan CRUD admin yang dibatasi middleware `auth` dan `admin`.
+- Upload thumbnail dan beberapa gambar gallery ke disk `public`.
+- REST API project, kategori, dan teknologi dengan rate limiting.
+- Cache untuk data halaman publik dan job antrean untuk notifikasi kontak.
 
-## Code of Conduct
+## Endpoint API
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Semua endpoint katalog publik memakai rate limit `portfolio-api`.
 
-## Security Vulnerabilities
+| Method | Endpoint | Keterangan |
+| --- | --- | --- |
+| `GET` | `/api/projects` | Daftar project yang dipublikasikan dalam format resource JSON |
+| `GET` | `/api/projects/{slug}` | Detail project berdasarkan slug |
+| `GET` | `/api/categories` | Daftar kategori beserta jumlah project |
+| `GET` | `/api/technologies` | Daftar teknologi beserta jumlah project |
+| `GET` | `/api/user` | Data user terautentikasi; membutuhkan token Sanctum |
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Di project ini, teknologi berperan sebagai label/tag project. Endpoint disesuaikan dengan domain portofolio, sehingga memakai `/api/projects` dan `/api/technologies` alih-alih nama generik `/api/items` dan `/api/tags`.
 
-## License
+## ERD
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```mermaid
+erDiagram
+    USERS {
+        bigint id PK
+        string name
+        string email UK
+        string role
+    }
+    CATEGORIES {
+        bigint id PK
+        string name
+        string slug UK
+    }
+    PROJECTS {
+        bigint id PK
+        bigint category_id FK
+        string title
+        string slug UK
+        string status
+        date project_date
+        string thumbnail
+    }
+    TECHNOLOGIES {
+        bigint id PK
+        string name
+        string slug UK
+    }
+    PROJECT_TECHNOLOGY {
+        bigint project_id PK, FK
+        bigint technology_id PK, FK
+    }
+    PROJECT_IMAGES {
+        bigint id PK
+        bigint project_id FK
+        string image
+        string caption
+        int sort_order
+    }
+    POSTS {
+        bigint id PK
+        string title
+        string status
+        datetime deleted_at
+    }
+    CONTACTS {
+        bigint id PK
+        string name
+        string email
+        boolean is_read
+    }
+    SKILLS {
+        bigint id PK
+        string name
+        int level
+    }
+    CATEGORIES ||--o{ PROJECTS : categorizes
+    PROJECTS ||--o{ PROJECT_IMAGES : contains
+    PROJECTS ||--o{ PROJECT_TECHNOLOGY : tagged_with
+    TECHNOLOGIES ||--o{ PROJECT_TECHNOLOGY : labels
+```
+
+## Queue dan storage
+
+Queue lokal memakai database. Pastikan migrasi sudah dijalankan dan worker berjalan agar job kontak diproses:
+
+```bash
+php artisan queue:work
+```
+
+Upload disimpan pada `storage/app/public`; `php artisan storage:link` membuat file dapat diakses melalui `public/storage`. Pada deployment, simpan direktori `storage` secara persisten dan pastikan pengguna web dapat menulis ke `storage` serta `bootstrap/cache`.
+
+## Deployment dengan Docker Compose
+
+1. Salin `.env.example` menjadi `.env`, atur `APP_KEY`, `APP_URL`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, dan `DB_ROOT_PASSWORD`.
+2. Untuk Compose, gunakan koneksi database `mysql` dengan `DB_HOST=db`, `DB_PORT=3306`, dan nama database/user/password yang sama dengan variabel Compose.
+3. Jalankan `docker compose up -d --build`.
+4. Jalankan migrasi pada container aplikasi: `docker compose exec app php artisan migrate --force`.
+5. Seed hanya data demo bila memang dibutuhkan: `docker compose exec app php artisan db:seed --force`.
+
+Compose menjalankan worker queue terpisah dan mempertahankan database serta storage dalam named volumes. Perintah migrasi dan seeder tidak dijalankan otomatis saat container mulai, agar deployment tidak mengubah database tanpa tindakan operator.
+
+## Test
+
+Jalankan test suite dengan:
+
+```bash
+php artisan test
+```
+
